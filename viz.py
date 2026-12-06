@@ -1,7 +1,10 @@
 """Shared matplotlib styling for the notebooks.
 
-Colours are a validated categorical palette (first three slots pass colour-blind
-separation checks for every pair); text never uses series colours.
+Colours are a validated categorical palette, used in this order and never cycled.
+The first three slots pass colour-blind separation checks for every pair (fine for
+scatters); all eight pass for neighbouring pairs (fine for stacked bars and areas).
+Slots 3-5 are low-contrast on the surface, so always direct-label them. Text never
+uses series colours.
 """
 
 from __future__ import annotations
@@ -18,6 +21,12 @@ GRID = "#e6e5e0"
 BLUE = "#2a78d6"    # series 1
 ORANGE = "#eb6834"  # series 2
 AQUA = "#1baf7a"    # series 3 (low contrast: always direct-label it)
+YELLOW = "#f2a600"  # series 4 (low contrast)
+MAGENTA = "#ee7fac" # series 5 (low contrast)
+GREEN = "#008a17"   # series 6
+VIOLET = "#6a4ce2"  # series 7
+RED = "#ec4647"     # series 8
+SERIES = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED]
 NEUTRAL = "#c9c8c2" # de-emphasised context marks
 
 

@@ -12,7 +12,7 @@ The catalogue endpoints are public and need no key. Token usage per model (`usag
 | `usage.py` | Downloads daily token usage per model into `data/usage/rankings_daily.csv` (needs `OPENROUTER_API_KEY`) |
 | `tables.py` | Flattens a snapshot into pandas tables (`models`, `endpoints`, `providers`), and loads usage with `load_usage()`. Run it directly to write Parquet files to `data/processed/` |
 | `viz.py` | Shared chart styling |
-| `notebooks/01_catalogue_free_providers.ipynb` | Analysis: the catalogue, the free models and provider comparisons |
+| `notebooks/01_catalogue_free_providers.ipynb` | Analysis: the catalogue, the free models, provider comparisons and token usage |
 
 ## Quick start
 
