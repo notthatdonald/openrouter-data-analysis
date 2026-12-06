@@ -4,6 +4,9 @@
     t = load_tables()            # latest snapshot
     t.models, t.endpoints, t.providers
 
+    from tables import load_usage
+    u = load_usage()             # daily token usage per model (see usage.py)
+
 Prices are converted from USD/token strings to USD per million tokens.
 
 Run as a script to also write Parquet files to data/processed/<date>/.
@@ -89,6 +92,7 @@ def _models(raw: list[dict]) -> pd.DataFrame:
             "variant": variant,
             "author": base_id.lstrip("~").split("/")[0],
             "name": m.get("name"),
+            "canonical_slug": m.get("canonical_slug"),
             "created": pd.to_datetime(m.get("created"), unit="s", utc=True),
             "context_length": m.get("context_length"),
             "max_completion_tokens": top.get("max_completion_tokens"),
@@ -183,6 +187,31 @@ def load_tables(date: str | None = None) -> Snapshot:
     return Snapshot(date, models, endpoints, providers)
 
 
+USAGE_CSV = DATA_DIR / "usage" / "rankings_daily.csv"
+
+
+def load_usage(models: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Daily token usage per model, from data/usage/rankings_daily.csv (see usage.py).
+
+    One row per (date, model_permaslug): the daily top 50 models plus an `other` row for
+    everything else. Adds `share` (of that day's total tokens), `base_slug` and `variant`.
+    Pass a snapshot's `models` table to add `model_id`, the catalogue id the usage maps to
+    (usage uses dated permaslugs such as `z-ai/glm-5.4-20261202`; the catalogue matches
+    them through `canonical_slug`).
+    """
+    df = pd.read_csv(USAGE_CSV, dtype={"model_permaslug": str, "total_tokens": "int64"}, parse_dates=["date"])
+    df["share"] = df["total_tokens"] / df.groupby("date")["total_tokens"].transform("sum")
+    split = df["model_permaslug"].map(split_variant)
+    df["base_slug"] = split.str[0]
+    df["variant"] = split.str[1]
+    if models is not None:
+        slug_to_id = models.loc[~models["is_alias"]].set_index("canonical_slug")["base_id"]
+        slug_to_id = slug_to_id[~slug_to_id.index.duplicated()]
+        base_id = df["base_slug"].map(slug_to_id)
+        df["model_id"] = base_id.where(df["variant"].isna(), base_id + ":" + df["variant"])
+    return df
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Write Parquet tables for a snapshot.")
     ap.add_argument("--date", help="snapshot date (default: latest)")
@@ -194,6 +223,10 @@ def main() -> None:
         df = getattr(snap, name)
         df.to_parquet(out / f"{name}.parquet", index=False)
         print(f"{name}: {len(df)} rows -> {out / f'{name}.parquet'}")
+    if USAGE_CSV.exists():
+        usage = load_usage(snap.models)
+        usage.to_parquet(out / "usage.parquet", index=False)
+        print(f"usage: {len(usage)} rows -> {out / 'usage.parquet'}")
 
 
 if __name__ == "__main__":
